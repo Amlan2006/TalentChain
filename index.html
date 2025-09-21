@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalentChain - Decentralized Talent Verification</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.1/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #8b5cf6;
+            --primary-dark: #7c3aed;
+            --secondary: #06b6d4;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark-bg: #0f0f23;
+            --card-bg: #1a1a2e;
+            --card-hover: #16213e;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Background Animation */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 80%, rgba(245, 158, 11, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(26, 26, 46, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .connect-wallet {
+            background: var(--gradient);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .connect-wallet::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .connect-wallet:hover::before {
+            left: 100%;
+        }
+
+        .connect-wallet:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.3);
+        }
+
+        /* Main Content */
+        .main {
+            margin-top: 100px;
+            padding: 2rem 0;
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 4rem 0;
+            margin-bottom: 3rem;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #fff 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(26, 26, 46, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--gradient);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(139, 92, 246, 0.1);
+        }
+
+        .card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(15, 15, 35, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #0891b2;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(6, 182, 212, 0.3);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        /* Test Cards */
+        .test-card {
+            background: rgba(26, 26, 46, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .test-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .test-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .test-score {
+            background: var(--success);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        /* Status Indicators */
+        .status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .status-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .status-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        /* Token Display */
+        .token-display {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .token-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(139, 92, 246, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+
+        /* Hide sections initially */
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-tab {
+            padding: 1rem 1.5rem;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+
+        .nav-tab.active,
+        .nav-tab:hover {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Question List */
+        .question-item {
+            background: rgba(15, 15, 35, 0.6);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .question-item input {
+            margin-top: 0.5rem;
+        }
+
+        .add-question-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <nav class="nav">
+                <div class="logo">TalentChain</div>
+                <button class="connect-wallet" id="connectWallet">
+                    Connect Wallet
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <div class="hero">
+                <h1>Decentralized Talent Verification</h1>
+                <p>Prove your skills, earn tokens, and build your reputation on the blockchain. A revolutionary platform for skill verification and talent recognition.</p>
+                
+                <div class="token-display" id="userTokens" style="display: none;">
+                    <div class="token-icon">TT</div>
+                    <div>
+                        <div>Talent Tokens: <span id="talentBalance">0</span></div>
+                    </div>
+                    <div class="token-icon" style="background: var(--secondary);">TR</div>
+                    <div>
+                        <div>Tester Tokens: <span id="testerBalance">0</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="showSection('dashboard')">Dashboard</button>
+                <button class="nav-tab" onclick="showSection('tests')">Available Tests</button>
+                <button class="nav-tab" onclick="showSection('create-test')">Create Test</button>
+                <button class="nav-tab" onclick="showSection('results')">My Results</button>
+                <button class="nav-tab" onclick="showSection('register')">Register</button>
+                <button class="nav-tab" onclick="showSection('admin')">Admin</button>
+            </div>
+
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="section active">
+                <div class="grid grid-3">
+                    <div class="card">
+                        <h3>🎯 Tests Taken</h3>
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--primary);" id="testsTaken">0</div>
+                        <p>Total assessments completed</p>
+                    </div>
+                    <div class="card">
+                        <h3>🏆 Success Rate</h3>
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--success);" id="successRate">0%</div>
+                        <p>Percentage of tests passed</p>
+                    </div>
+                    <div class="card">
+                        <h3>💎 Token Balance</h3>
+                        <div style="font-size: 2rem; font-weight: bold; color: var(--accent);" id="dashTokens">0 TT</div>
+                        <p>Your earned talent tokens</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🚀 Quick Actions</h3>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem;">
+                        <button class="btn btn-primary" onclick="showSection('tests')">Take a Test</button>
+                        <button class="btn btn-secondary" onclick="showSection('create-test')">Create Test</button>
+                        <button class="btn btn-success" onclick="loadTestResults()">View Results</button>
+                        <button class="btn btn-warning" onclick="showSection('register')">Register Now</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Available Tests Section -->
+            <div id="tests" class="section">
+                <div class="card">
+                    <h3>📚 Available Tests</h3>
+                    <button class="btn btn-primary" onclick="loadTests()">Refresh Tests</button>
+                    <div id="testsList" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+
+            <!-- Create Test Section -->
+            <div id="create-test" class="section">
+                <div class="card">
+                    <h3>➕ Create New Test</h3>
+                    <form id="createTestForm">
+                        <div class="form-group">
+                            <label>Test Name</label>
+                            <input type="text" class="form-input" id="testName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Test Description</label>
+                            <textarea class="form-input form-textarea" id="testDescription" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Passing Score (%)</label>
+                            <input type="number" class="form-input" id="passingScore" min="0" max="100" required>
+                        </div>
+                        
+                        <div id="questionsContainer">
+                            <h4 style="margin: 1rem 0;">Questions & Answers</h4>
+                            <div class="question-item">
+                                <label>Question 1</label>
+                                <input type="text" class="form-input question" placeholder="Enter question" required>
+                                <label style="margin-top: 0.5rem;">Correct Answer</label>
+                                <input type="text" class="form-input answer" placeholder="Enter correct answer" required>
+                            </div>
+                        </div>
+                        
+                        <button type="button" class="add-question-btn" onclick="addQuestion()">Add Question</button>
+                        <br><br>
+                        <button type="submit" class="btn btn-primary">Create Test</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results" class="section">
+                <div class="card">
+                    <h3>📊 My Test Results</h3>
+                    <button class="btn btn-primary" onclick="loadTestResults()">Load Results</button>
+                    <div id="resultsList" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+
+            <!-- Register Section -->
+            <div id="register" class="section">
+                <div class="grid grid-2">
+                    <div class="card">
+                        <h3>🎓 Register as Test Taker</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Register yourself to take tests and earn Talent Tokens!</p>
+                        <form id="selfRegisterTestTakerForm">
+                            <div class="form-group">
+                                <label>Your Name/Username</label>
+                                <input type="text" class="form-input" id="selfTestTakerName" placeholder="Enter your name or username" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Register as Test Taker</button>
+                        </form>
+                        <div id="testTakerStatus" style="margin-top: 1rem;"></div>
+                    </div>
+
+                    <div class="card">
+                        <h3>🏗️ Register as Test Maker</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Register yourself to create tests and earn Tester Tokens!</p>
+                        <form id="selfRegisterTestMakerForm">
+                            <div class="form-group">
+                                <label>Your Name/Organization</label>
+                                <input type="text" class="form-input" id="selfTestMakerName" placeholder="Enter your name or organization" required>
+                            </div>
+                            <button type="submit" class="btn btn-secondary">Register as Test Maker</button>
+                        </form>
+                        <div id="testMakerStatus" style="margin-top: 1rem;"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📋 Registration Status</h3>
+                    <button class="btn btn-primary" onclick="checkRegistrationStatus()">Check My Status</button>
+                    <div id="registrationStatus" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+
+            <!-- Admin Section -->
+            <div id="admin" class="section">
+                <div class="card" style="margin-bottom: 2rem;">
+                    <h3>⚠️ Admin Functions</h3>
+                    <p style="color: var(--warning); margin-bottom: 1rem;">
+                        <strong>Note:</strong> Registration functions are now public. Users can register themselves using the Register tab.
+                        Admin functions below are for owner-only operations.
+                    </p>
+                </div>
+
+                <div class="grid grid-2">
+                    <div class="card">
+                        <h3>👥 Register Test Maker (Admin)</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Register someone else as a test maker (Owner only)</p>
+                        <form id="registerTestMakerForm">
+                            <div class="form-group">
+                                <label>Address</label>
+                                <input type="text" class="form-input" id="testMakerAddress" placeholder="0x..." required>
+                            </div>
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" class="form-input" id="testMakerName" placeholder="Enter name" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Register Test Maker</button>
+                        </form>
+                    </div>
+
+                    <div class="card">
+                        <h3>🎓 Register Test Taker (Admin)</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Register someone else as a test taker (Owner only)</p>
+                        <form id="registerTestTakerForm">
+                            <div class="form-group">
+                                <label>Address</label>
+                                <input type="text" class="form-input" id="testTakerAddress" placeholder="0x..." required>
+                            </div>
+                            <div class="form-group">
+                                <label>Name</label>
+                                <input type="text" class="form-input" id="testTakerName" placeholder="Enter name" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Register Test Taker</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📈 Platform Statistics</h3>
+                    <button class="btn btn-secondary" onclick="loadPlatformStats()">Load Stats</button>
+                    <div id="platformStats" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Test Taking Modal -->
+    <div id="testModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--card-bg); padding: 2rem; border-radius: 16px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto;">
+            <h3 id="modalTestTitle"></h3>
+            <p id="modalTestDescription" style="color: var(--text-secondary); margin-bottom: 1rem;"></p>
+            <div id="modalQuestions"></div>
+            <div style="margin-top: 1rem; display: flex; gap: 1rem; align-items: center;">
+                <label style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="checkbox" id="loveTest">
+                    <span>I love this test! (Give 5 tokens to creator)</span>
+                </label>
+            </div>
+            <div style="margin-top: 1rem; display: flex; gap: 1rem; justify-content: end;">
+                <button class="btn btn-secondary" onclick="closeTestModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="submitTest()">Submit Test</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let contract;
+        let provider;
+        let signer;
+        let userAddress;
+        let questionCount = 1;
+        let currentTestId;
+
+        const contractAddress = "0x948B3c65b89DF0B4894ABE91E6D02FE579834F8F"; // Replace with your contract address
+        const contractABI = [
+            // Add your contract ABI here - this is a simplified version
+            "function registerTestMaker(address _testMaker, string memory _testMakerName) external",
+            "function registerTestTaker(address _testTaker, string memory _talentName) external",
+            "function createTest(string memory _testName, string memory _testDescription, uint256 _passingScore, string[] memory _questions, string[] memory _correctAnswers) external",
+            "function giveTest(uint256 _testId, string[] memory _answers, bool loveTheTest) external",
+            "function showTests() external view returns (tuple(uint256 testId, string testName, string testDescription, uint256 passingScore, address testMaker, bool exists, string[] questions)[] memory)",
+            "function getTestResult(uint256 _testId) external view returns (tuple(uint256 testId, address testTaker, uint256 score, bool passed, bool exists))",
+            "function getTestTakersWithBalance() external view returns (address[] memory takers, uint256[] memory balances)",
+            "function getTestMakersWithBalance() external view returns (address[] memory makers, uint256[] memory balances)",
+            "function isTestMaker(address _testMaker) public view returns (bool)",
+            "function isTestTaker(address _testTaker) public view returns (bool)",
+            "function talentAddressToName(address) public view returns (string)",
+            "function testMakerAddressToName(address) public view returns (string)",
+            "function talentToken() external view returns (address)",
+            "function testerToken() external view returns (address)"
+        ];
+
+        // Connect Wallet Function
+        async function connectWallet() {
+            try {
+                if (typeof window.ethereum !== 'undefined') {
+                    provider = new ethers.BrowserProvider(window.ethereum);
+                    await provider.send("eth_requestAccounts", []);
+                    signer = await provider.getSigner();
+                    userAddress = await signer.getAddress();
+                    
+                    contract = new ethers.Contract(contractAddress, contractABI, signer);
+                    
+                    document.getElementById('connectWallet').innerHTML = 
+                        `${userAddress.slice(0,6)}...${userAddress.slice(-4)}`;
+                    
+                    document.getElementById('userTokens').style.display = 'flex';
+                    
+                    // Load data with proper delays
+                    console.log('Wallet connected, loading user data...');
+                    await loadUserTokens();
+                    await updateDashboard();
+                    setTimeout(() => checkRegistrationStatus(), 500);
+                } else {
+                    alert('Please install MetaMask!');
+                }
+            } catch (error) {
+                console.error('Error connecting wallet:', error);
+                alert('Failed to connect wallet');
+            }
+        }
+
+        // Load User Token Balances
+        async function loadUserTokens() {
+            try {
+                if (!contract || !userAddress) {
+                    console.log('No contract or user address available');
+                    return;
+                }
+                
+                console.log('Loading token balances for:', userAddress);
+                
+                // Get token contract addresses
+                const talentTokenAddress = await contract.talentToken();
+                const testerTokenAddress = await contract.testerToken();
+                
+                console.log('Talent Token Address:', talentTokenAddress);
+                console.log('Tester Token Address:', testerTokenAddress);
+                
+                // Create token contract instances with ERC20 ABI
+                const erc20ABI = [
+                    "function balanceOf(address account) external view returns (uint256)",
+                    "function decimals() external view returns (uint8)",
+                    "function symbol() external view returns (string)",
+                    "function name() external view returns (string)"
+                ];
+                
+                const talentTokenContract = new ethers.Contract(talentTokenAddress, erc20ABI, provider);
+                const testerTokenContract = new ethers.Contract(testerTokenAddress, erc20ABI, provider);
+                
+                // Get token details
+                let talentDecimals = 18;
+                let testerDecimals = 18;
+                
+                try {
+                    talentDecimals = await talentTokenContract.decimals();
+                    testerDecimals = await testerTokenContract.decimals();
+                    console.log('Token decimals - Talent:', talentDecimals, 'Tester:', testerDecimals);
+                } catch (decimalError) {
+                    console.log('Could not get token decimals, using default 18');
+                }
+                
+                // Get balances
+                const talentBalance = await talentTokenContract.balanceOf(userAddress);
+                const testerBalance = await testerTokenContract.balanceOf(userAddress);
+                
+                console.log('Raw balances - Talent:', talentBalance.toString(), 'Tester:', testerBalance.toString());
+                
+                // Format balances based on decimals
+                const formattedTalentBalance = ethers.formatUnits(talentBalance, talentDecimals);
+                const formattedTesterBalance = ethers.formatUnits(testerBalance, testerDecimals);
+                
+                console.log('Formatted balances - Talent:', formattedTalentBalance, 'Tester:', formattedTesterBalance);
+                
+                // Display balances (round to avoid decimal places)
+                const talentDisplay = Math.floor(parseFloat(formattedTalentBalance)).toString();
+                const testerDisplay = Math.floor(parseFloat(formattedTesterBalance)).toString();
+                
+                document.getElementById('talentBalance').textContent = talentDisplay;
+                document.getElementById('testerBalance').textContent = testerDisplay;
+                document.getElementById('dashTokens').textContent = `${talentDisplay} TT`;
+                
+                console.log('Updated UI with balances - Talent:', talentDisplay, 'Tester:', testerDisplay);
+                
+            } catch (error) {
+                console.error('Error loading token balances:', error);
+                
+                // Show more detailed error information
+                if (error.message.includes('call revert exception')) {
+                    console.log('Contract call failed - tokens may not be deployed or ABI mismatch');
+                    showNotification('Token contracts not found. Please check deployment.', 'warning');
+                } else if (error.message.includes('network')) {
+                    console.log('Network error while loading tokens');
+                    showNotification('Network error loading token balances', 'warning');
+                } else {
+                    console.log('Unknown error loading tokens:', error.message);
+                }
+                
+                // Set to 0 on error
+                document.getElementById('talentBalance').textContent = '0';
+                document.getElementById('testerBalance').textContent = '0';
+                document.getElementById('dashTokens').textContent = '0 TT';
+            }
+        }
+
+        // Show Section Function
+        function showSection(sectionName) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(sectionName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Load Tests Function
+        async function loadTests() {
+            try {
+                const tests = await contract.showTests();
+                const testsHtml = tests.map(test => `
+                    <div class="test-card">
+                        <div class="test-header">
+                            <div class="test-title">${test.testName}</div>
+                            <div class="test-score">Pass: ${test.passingScore}%</div>
+                        </div>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">${test.testDescription}</p>
+                        <p style="font-size: 0.875rem; color: var(--text-secondary);">Questions: ${test.questions.length}</p>
+                        <button class="btn btn-primary" onclick="takeTest(${test.testId}, '${test.testName}', '${test.testDescription}', ${JSON.stringify(test.questions).replace(/"/g, '&quot;')})">
+                            Take Test
+                        </button>
+                    </div>
+                `).join('');
+                
+                document.getElementById('testsList').innerHTML = testsHtml || '<p>No tests available</p>';
+            } catch (error) {
+                console.error('Error loading tests:', error);
+                document.getElementById('testsList').innerHTML = '<p>Error loading tests</p>';
+            }
+        }
+
+        // Take Test Function
+        function takeTest(testId, testName, testDescription, questions) {
+            currentTestId = testId;
+            document.getElementById('modalTestTitle').textContent = testName;
+            document.getElementById('modalTestDescription').textContent = testDescription;
+            
+            const questionsHtml = questions.map((question, index) => `
+                <div class="form-group">
+                    <label>Question ${index + 1}: ${question}</label>
+                    <input type="text" class="form-input test-answer" placeholder="Your answer" required>
+                </div>
+            `).join('');
+            
+            document.getElementById('modalQuestions').innerHTML = questionsHtml;
+            document.getElementById('testModal').style.display = 'block';
+        }
+
+        // Close Test Modal
+        function closeTestModal() {
+            document.getElementById('testModal').style.display = 'none';
+        }
+
+        // Submit Test Function
+        async function submitTest() {
+            try {
+                const answers = Array.from(document.querySelectorAll('.test-answer'))
+                    .map(input => input.value.trim());
+                
+                if (answers.some(answer => !answer)) {
+                    alert('Please answer all questions');
+                    return;
+                }
+                
+                const loveTest = document.getElementById('loveTest').checked;
+                
+                console.log('Submitting test:', currentTestId, 'with answers:', answers, 'love test:', loveTest);
+                
+                showNotification('Submitting test... Please confirm transaction', 'info');
+                const tx = await contract.giveTest(currentTestId, answers, loveTest);
+                
+                showNotification('Transaction sent! Waiting for confirmation...', 'info');
+                const receipt = await tx.wait();
+                
+                console.log('Test submission confirmed:', receipt);
+                showNotification('Test submitted successfully!', 'success');
+                
+                closeTestModal();
+                
+                // Wait a moment for blockchain to update, then refresh data
+                setTimeout(async () => {
+                    await updateDashboard();
+                    await loadUserTokens();
+                    await loadTestResults();
+                }, 2000);
+                
+            } catch (error) {
+                console.error('Error submitting test:', error);
+                
+                if (error.message.includes('Not test taker')) {
+                    showNotification('You need to register as a test taker first!', 'error');
+                } else if (error.message.includes('execution reverted')) {
+                    showNotification('Test submission failed. Check if you are registered as a test taker.', 'error');
+                } else {
+                    showNotification('Failed to submit test. Please try again.', 'error');
+                }
+            }
+        }
+
+        // Add Question Function
+        function addQuestion() {
+            questionCount++;
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'question-item';
+            questionDiv.innerHTML = `
+                <label>Question ${questionCount}</label>
+                <input type="text" class="form-input question" placeholder="Enter question" required>
+                <label style="margin-top: 0.5rem;">Correct Answer</label>
+                <input type="text" class="form-input answer" placeholder="Enter correct answer" required>
+            `;
+            document.getElementById('questionsContainer').appendChild(questionDiv);
+        }
+
+        // Update Dashboard
+        async function updateDashboard() {
+            try {
+                if (!contract || !userAddress) {
+                    document.getElementById('testsTaken').textContent = '0';
+                    document.getElementById('successRate').textContent = '0%';
+                    return;
+                }
+                
+                // Get all tests to calculate user statistics
+                const allTests = await contract.showTests();
+                let testsTaken = 0;
+                let testsPassed = 0;
+                
+                // Check each test for user results
+                for (let test of allTests) {
+                    try {
+                        const result = await contract.getTestResult(test.testId);
+                        if (result.exists && result.testTaker === userAddress) {
+                            testsTaken++;
+                            if (result.passed) {
+                                testsPassed++;
+                            }
+                        }
+                    } catch (error) {
+                        // Test result doesn't exist for this user
+                        continue;
+                    }
+                }
+                
+                const successRate = testsTaken > 0 ? Math.round((testsPassed / testsTaken) * 100) : 0;
+                
+                document.getElementById('testsTaken').textContent = testsTaken.toString();
+                document.getElementById('successRate').textContent = `${successRate}%`;
+                
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+                document.getElementById('testsTaken').textContent = '0';
+                document.getElementById('successRate').textContent = '0%';
+            }
+        }
+
+        // Load Test Results
+        async function loadTestResults() {
+            try {
+                if (!contract || !userAddress) {
+                    document.getElementById('resultsList').innerHTML = '<p>Please connect your wallet first</p>';
+                    return;
+                }
+                
+                showLoading('resultsList');
+                
+                const allTests = await contract.showTests();
+                const userResults = [];
+                
+                // Get user's results for each test
+                for (let test of allTests) {
+                    try {
+                        const result = await contract.getTestResult(test.testId);
+                        if (result.exists && result.testTaker === userAddress) {
+                            userResults.push({
+                                testName: test.testName,
+                                testDescription: test.testDescription,
+                                score: result.score.toString(),
+                                passed: result.passed,
+                                passingScore: test.passingScore.toString()
+                            });
+                        }
+                    } catch (error) {
+                        // No result for this test
+                        continue;
+                    }
+                }
+                
+                if (userResults.length === 0) {
+                    document.getElementById('resultsList').innerHTML = '<p>No test results found. Take some tests first!</p>';
+                    return;
+                }
+                
+                const resultsHtml = userResults.map(result => `
+                    <div class="test-card">
+                        <div class="test-header">
+                            <div class="test-title">${result.testName}</div>
+                            <span class="status ${result.passed ? 'status-success' : 'status-danger'}">
+                                ${result.passed ? 'Passed' : 'Failed'}
+                            </span>
+                        </div>
+                        <p style="color: var(--text-secondary); margin-bottom: 0.5rem;">${result.testDescription}</p>
+                        <p>Score: <strong>${result.score}%</strong> | Required: <strong>${result.passingScore}%</strong></p>
+                    </div>
+                `).join('');
+                
+                document.getElementById('resultsList').innerHTML = resultsHtml;
+                
+            } catch (error) {
+                console.error('Error loading test results:', error);
+                document.getElementById('resultsList').innerHTML = '<p>Error loading test results</p>';
+            }
+        }
+
+        // Load Platform Stats
+        async function loadPlatformStats() {
+            try {
+                if (!contract) {
+                    document.getElementById('platformStats').innerHTML = '<p>Please connect your wallet first</p>';
+                    return;
+                }
+                
+                showLoading('platformStats');
+                
+                let testTakers = [];
+                let testTakerBalances = [];
+                let testMakers = [];
+                let testMakerBalances = [];
+                let allTests = [];
+                
+                // Try to get test takers and balances
+                try {
+                    const [takers, takerBal] = await contract.getTestTakersWithBalance();
+                    testTakers = takers;
+                    testTakerBalances = takerBal;
+                } catch (error) {
+                    console.log('Could not load test takers:', error);
+                }
+                
+                // Try to get test makers and balances
+                try {
+                    const [makers, makerBal] = await contract.getTestMakersWithBalance();
+                    testMakers = makers;
+                    testMakerBalances = makerBal;
+                } catch (error) {
+                    console.log('Could not load test makers:', error);
+                }
+                
+                // Try to get all tests
+                try {
+                    allTests = await contract.showTests();
+                } catch (error) {
+                    console.log('Could not load tests:', error);
+                }
+                
+                const statsHtml = `
+                    <div class="grid grid-3">
+                        <div class="card">
+                            <h4>👥 Test Takers</h4>
+                            <div style="font-size: 2rem; font-weight: bold; color: var(--primary);">${testTakers.length}</div>
+                            <p>Total registered test takers</p>
+                        </div>
+                        <div class="card">
+                            <h4>🏗️ Test Makers</h4>
+                            <div style="font-size: 2rem; font-weight: bold; color: var(--secondary);">${testMakers.length}</div>
+                            <p>Total registered test makers</p>
+                        </div>
+                        <div class="card">
+                            <h4>📝 Total Tests</h4>
+                            <div style="font-size: 2rem; font-weight: bold; color: var(--success);">${allTests.length}</div>
+                            <p>Tests created on platform</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-2" style="margin-top: 2rem;">
+                        <div>
+                            <h4>Test Takers</h4>
+                            ${testTakers.length > 0 ? testTakers.map((taker, index) => {
+                                const balance = testTakerBalances[index] ? ethers.formatEther(testTakerBalances[index]).split('.')[0] : '0';
+                                return `
+                                    <div class="test-card">
+                                        <div class="test-header">
+                                            <span>${taker.slice(0,6)}...${taker.slice(-4)}</span>
+                                            <span class="status status-success">${balance} TT</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('') : '<p>No test takers registered yet</p>'}
+                        </div>
+                        <div>
+                            <h4>Test Makers</h4>
+                            ${testMakers.length > 0 ? testMakers.map((maker, index) => {
+                                const balance = testMakerBalances[index] ? ethers.formatEther(testMakerBalances[index]).split('.')[0] : '0';
+                                return `
+                                    <div class="test-card">
+                                        <div class="test-header">
+                                            <span>${maker.slice(0,6)}...${maker.slice(-4)}</span>
+                                            <span class="status status-warning">${balance} TR</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('') : '<p>No test makers registered yet</p>'}
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('platformStats').innerHTML = statsHtml;
+            } catch (error) {
+                console.error('Error loading platform stats:', error);
+                document.getElementById('platformStats').innerHTML = '<p>Error loading statistics. The platform may be new or there may be a connectivity issue.</p>';
+            }
+        }
+
+        // Check Registration Status
+        async function checkRegistrationStatus() {
+            try {
+                if (!contract || !userAddress) {
+                    document.getElementById('registrationStatus').innerHTML = 
+                        '<p style="color: var(--warning);">Please connect your wallet first</p>';
+                    return;
+                }
+
+                let isTestMaker = false;
+                let isTestTaker = false;
+                let testMakerName = '';
+                let testTakerName = '';
+                let testMakerError = false;
+                let testTakerError = false;
+                
+                // Try to check test maker status
+                try {
+                    isTestMaker = await contract.isTestMaker(userAddress);
+                    if (isTestMaker) {
+                        try {
+                            testMakerName = await contract.testMakerAddressToName(userAddress);
+                        } catch (nameError) {
+                            console.log('Could not fetch test maker name');
+                        }
+                    }
+                } catch (error) {
+                    console.log('Could not check test maker status:', error);
+                    testMakerError = true;
+                }
+                
+                // Try to check test taker status
+                try {
+                    isTestTaker = await contract.isTestTaker(userAddress);
+                    if (isTestTaker) {
+                        try {
+                            testTakerName = await contract.talentAddressToName(userAddress);
+                        } catch (nameError) {
+                            console.log('Could not fetch test taker name');
+                        }
+                    }
+                } catch (error) {
+                    console.log('Could not check test taker status:', error);
+                    testTakerError = true;
+                }
+                
+                const statusHtml = `
+                    <div class="grid grid-2">
+                        <div class="card">
+                            <h4>Test Maker Status</h4>
+                            ${testMakerError ? 
+                                `<div class="status status-warning">⚠️ Cannot Check</div>
+                                 <p style="margin-top: 0.5rem; color: var(--text-secondary);">Unable to verify status</p>` :
+                                isTestMaker ? 
+                                `<div class="status status-success">✅ Registered</div>
+                                 <p style="margin-top: 0.5rem; color: var(--text-secondary);">${testMakerName ? `Name: ${testMakerName}` : 'Registration confirmed'}</p>` :
+                                `<div class="status status-danger">❌ Not Registered</div>
+                                 <p style="margin-top: 0.5rem; color: var(--text-secondary);">Register to create tests</p>`
+                            }
+                        </div>
+                        <div class="card">
+                            <h4>Test Taker Status</h4>
+                            ${testTakerError ? 
+                                `<div class="status status-warning">⚠️ Cannot Check</div>
+                                 <p style="margin-top: 0.5rem; color: var(--text-secondary);">Unable to verify status</p>` :
+                                isTestTaker ? 
+                                `<div class="status status-success">✅ Registered</div>
+                                 <p style="margin-top: 0.5rem; color: var(--text-secondary);">${testTakerName ? `Name: ${testTakerName}` : 'Registration confirmed'}</p>` :
+                                `<div class="status status-danger">❌ Not Registered</div>
+                                 <p style="margin-top: 0.5rem; color: var(--text-secondary);">Register to take tests</p>`
+                            }
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('registrationStatus').innerHTML = statusHtml;
+                
+                // Update form status indicators
+                if (testMakerError) {
+                    document.getElementById('testMakerStatus').innerHTML = 
+                        '<div class="status status-warning">Status check unavailable - you can still try to register</div>';
+                } else if (isTestMaker) {
+                    document.getElementById('testMakerStatus').innerHTML = 
+                        '<div class="status status-success">Already registered as Test Maker</div>';
+                } else {
+                    document.getElementById('testMakerStatus').innerHTML = '';
+                }
+                
+                if (testTakerError) {
+                    document.getElementById('testTakerStatus').innerHTML = 
+                        '<div class="status status-warning">Status check unavailable - you can still try to register</div>';
+                } else if (isTestTaker) {
+                    document.getElementById('testTakerStatus').innerHTML = 
+                        '<div class="status status-success">Already registered as Test Taker</div>';
+                } else {
+                    document.getElementById('testTakerStatus').innerHTML = '';
+                }
+                
+            } catch (error) {
+                console.error('Error checking registration status:', error);
+                document.getElementById('registrationStatus').innerHTML = 
+                    '<p style="color: var(--danger);">Error checking registration status. You can still try to register.</p>';
+            }
+        }
+
+        // Self Registration Form Handlers
+        document.getElementById('selfRegisterTestMakerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            try {
+                if (!contract || !userAddress) {
+                    showNotification('Please connect your wallet first', 'error');
+                    return;
+                }
+
+                const name = document.getElementById('selfTestMakerName').value.trim();
+                
+                if (!name) {
+                    showNotification('Please enter your name', 'error');
+                    return;
+                }
+
+                // Try to check if already registered, but don't fail if the check fails
+                let isAlreadyRegistered = false;
+                try {
+                    isAlreadyRegistered = await contract.isTestMaker(userAddress);
+                    if (isAlreadyRegistered) {
+                        showNotification('You are already registered as a Test Maker', 'error');
+                        return;
+                    }
+                } catch (checkError) {
+                    console.log('Could not check registration status, proceeding with registration...');
+                }
+                
+                showNotification('Registering... Please confirm transaction', 'info');
+                const tx = await contract.registerTestMaker(userAddress, name);
+                await tx.wait();
+                
+                showNotification('Successfully registered as Test Maker!', 'success');
+                document.getElementById('selfRegisterTestMakerForm').reset();
+                setTimeout(() => checkRegistrationStatus(), 1000);
+                
+            } catch (error) {
+                console.error('Error registering as test maker:', error);
+                
+                // Check if it's a "already registered" type error
+                if (error.message.includes('execution reverted')) {
+                    showNotification('Registration failed. You may already be registered or there was a contract error.', 'error');
+                } else {
+                    showNotification('Failed to register as Test Maker', 'error');
+                }
+            }
+        });
+
+        document.getElementById('selfRegisterTestTakerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            try {
+                if (!contract || !userAddress) {
+                    showNotification('Please connect your wallet first', 'error');
+                    return;
+                }
+
+                const name = document.getElementById('selfTestTakerName').value.trim();
+                
+                if (!name) {
+                    showNotification('Please enter your name', 'error');
+                    return;
+                }
+
+                // Try to check if already registered, but don't fail if the check fails
+                let isAlreadyRegistered = false;
+                try {
+                    isAlreadyRegistered = await contract.isTestTaker(userAddress);
+                    if (isAlreadyRegistered) {
+                        showNotification('You are already registered as a Test Taker', 'error');
+                        return;
+                    }
+                } catch (checkError) {
+                    console.log('Could not check registration status, proceeding with registration...');
+                }
+                
+                showNotification('Registering... Please confirm transaction', 'info');
+                const tx = await contract.registerTestTaker(userAddress, name);
+                await tx.wait();
+                
+                showNotification('Successfully registered as Test Taker!', 'success');
+                document.getElementById('selfRegisterTestTakerForm').reset();
+                setTimeout(() => checkRegistrationStatus(), 1000);
+                
+            } catch (error) {
+                console.error('Error registering as test taker:', error);
+                
+                // Check if it's a "already registered" type error
+                if (error.message.includes('execution reverted')) {
+                    showNotification('Registration failed. You may already be registered or there was a contract error.', 'error');
+                } else {
+                    showNotification('Failed to register as Test Taker', 'error');
+                }
+            }
+        });
+
+        // Form Submission Handlers
+        document.getElementById('createTestForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            try {
+                const testName = document.getElementById('testName').value;
+                const testDescription = document.getElementById('testDescription').value;
+                const passingScore = parseInt(document.getElementById('passingScore').value);
+                
+                const questions = Array.from(document.querySelectorAll('.question'))
+                    .map(input => input.value.trim());
+                const answers = Array.from(document.querySelectorAll('.answer'))
+                    .map(input => input.value.trim());
+                
+                if (questions.some(q => !q) || answers.some(a => !a)) {
+                    showNotification('Please fill in all questions and answers', 'error');
+                    return;
+                }
+                
+                console.log('Creating test:', testName, 'with', questions.length, 'questions');
+                
+                showNotification('Creating test... Please confirm transaction', 'info');
+                const tx = await contract.createTest(testName, testDescription, passingScore, questions, answers);
+                
+                showNotification('Transaction sent! Waiting for confirmation...', 'info');
+                const receipt = await tx.wait();
+                
+                console.log('Test creation confirmed:', receipt);
+                showNotification('Test created successfully!', 'success');
+                
+                document.getElementById('createTestForm').reset();
+                questionCount = 1;
+                document.getElementById('questionsContainer').innerHTML = `
+                    <h4 style="margin: 1rem 0;">Questions & Answers</h4>
+                    <div class="question-item">
+                        <label>Question 1</label>
+                        <input type="text" class="form-input question" placeholder="Enter question" required>
+                        <label style="margin-top: 0.5rem;">Correct Answer</label>
+                        <input type="text" class="form-input answer" placeholder="Enter correct answer" required>
+                    </div>
+                `;
+                
+                // Refresh the tests list
+                setTimeout(() => loadTests(), 1000);
+                
+            } catch (error) {
+                console.error('Error creating test:', error);
+                
+                if (error.message.includes('Not test maker')) {
+                    showNotification('You need to register as a test maker first!', 'error');
+                } else if (error.message.includes('execution reverted')) {
+                    showNotification('Test creation failed. Check if you are registered as a test maker.', 'error');
+                } else {
+                    showNotification('Failed to create test. Please try again.', 'error');
+                }
+            }
+        });
+
+        document.getElementById('registerTestMakerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            try {
+                const address = document.getElementById('testMakerAddress').value;
+                const name = document.getElementById('testMakerName').value;
+                
+                const tx = await contract.registerTestMaker(address, name);
+                await tx.wait();
+                
+                alert('Test maker registered successfully!');
+                document.getElementById('registerTestMakerForm').reset();
+                
+            } catch (error) {
+                console.error('Error registering test maker:', error);
+                alert('Failed to register test maker');
+            }
+        });
+
+        document.getElementById('registerTestTakerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            try {
+                const address = document.getElementById('testTakerAddress').value;
+                const name = document.getElementById('testTakerName').value;
+                
+                const tx = await contract.registerTestTaker(address, name);
+                await tx.wait();
+                
+                alert('Test taker registered successfully!');
+                document.getElementById('registerTestTakerForm').reset();
+                
+            } catch (error) {
+                console.error('Error registering test taker:', error);
+                alert('Failed to register test taker');
+            }
+        });
+
+        // Initialize wallet connection on page load
+        document.getElementById('connectWallet').addEventListener('click', connectWallet);
+
+        // Auto-connect if wallet was previously connected
+        window.addEventListener('load', async () => {
+            if (typeof window.ethereum !== 'undefined') {
+                try {
+                    const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+                    if (accounts.length > 0) {
+                        await connectWallet();
+                    } else {
+                        // No wallet connected - show empty states
+                        document.getElementById('testsTaken').textContent = '0';
+                        document.getElementById('successRate').textContent = '0%';
+                        document.getElementById('dashTokens').textContent = '0 TT';
+                    }
+                } catch (error) {
+                    console.error('Error auto-connecting wallet:', error);
+                }
+            }
+        });
+
+        // Handle account changes
+        if (typeof window.ethereum !== 'undefined') {
+            window.ethereum.on('accountsChanged', (accounts) => {
+                if (accounts.length === 0) {
+                    // User disconnected
+                    document.getElementById('connectWallet').innerHTML = 'Connect Wallet';
+                    document.getElementById('userTokens').style.display = 'none';
+                    contract = null;
+                    provider = null;
+                    signer = null;
+                    userAddress = null;
+                } else {
+                    // User switched accounts
+                    connectWallet();
+                }
+            });
+
+            window.ethereum.on('chainChanged', (chainId) => {
+                // Reload the page when chain changes
+                window.location.reload();
+            });
+        }
+
+        // Enhanced animations and interactions
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                card.style.transform = 'translateY(-5px) scale(1.02)';
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'translateY(0) scale(1)';
+            });
+        });
+
+        // Smooth scrolling for navigation
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelector('.main').scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+            });
+        });
+
+        // Enhanced loading states
+        function showLoading(elementId) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = '<div class="loading"></div> Loading...';
+        }
+
+        function hideLoading(elementId, content) {
+            document.getElementById(elementId).innerHTML = content;
+        }
+
+        // Notification system
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 100px;
+                right: 20px;
+                background: ${type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--danger)' : type === 'info' ? 'var(--primary)' : 'var(--warning)'};
+                color: white;
+                padding: 1rem 1.5rem;
+                border-radius: 8px;
+                z-index: 3000;
+                animation: slideIn 0.3s ease-out;
+                max-width: 300px;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-in';
+                setTimeout(() => {
+                    if (document.body.contains(notification)) {
+                        document.body.removeChild(notification);
+                    }
+                }, 300);
+            }, 4000);
+        }
+
+        // Add CSS animations for notifications
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
