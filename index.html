@@ -696,9 +696,9 @@
         let questionCount = 1;
         let currentTestId;
 
-        const contractAddress = "0x948B3c65b89DF0B4894ABE91E6D02FE579834F8F"; // Replace with your contract address
+        const contractAddress = "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"; // Replace with your contract address
         const contractABI = [
-            // Add your contract ABI here - this is a simplified version
+            // Complete ABI for TalentChain contract
             "function registerTestMaker(address _testMaker, string memory _testMakerName) external",
             "function registerTestTaker(address _testTaker, string memory _talentName) external",
             "function createTest(string memory _testName, string memory _testDescription, uint256 _passingScore, string[] memory _questions, string[] memory _correctAnswers) external",
@@ -712,7 +712,13 @@
             "function talentAddressToName(address) public view returns (string)",
             "function testMakerAddressToName(address) public view returns (string)",
             "function talentToken() external view returns (address)",
-            "function testerToken() external view returns (address)"
+            "function testerToken() external view returns (address)",
+            "function testCount() external view returns (uint256)",
+            "function testMakers(uint256) external view returns (address)",
+            "function testTakers(uint256) external view returns (address)",
+            "function test(uint256) external view returns (uint256 testId, string testName, string testDescription, uint256 passingScore, address testMaker, bool exists)",
+            "function testResults(uint256, address) external view returns (uint256 testId, address testTaker, uint256 score, bool passed, bool exists)",
+            "function getTestAnswers(uint256 _testId) external view returns (tuple(uint256 testId, address testTaker, string[] questions, string[] answers) memory)"
         ];
 
         // Connect Wallet Function
